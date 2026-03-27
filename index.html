@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>饮水手帐日历</title>
+  <style>
+    :root {
+      --bg: #fff7ef;
+      --paper: #fffdf8;
+      --ink: #2b2a28;
+      --line: #e6d8c8;
+      --accent: #63b8ff;
+      --ok: #4caf7a;
+      --warn: #f39a4e;
+      --muted: #8e7f72;
+      --shadow: 0 8px 24px rgba(54, 37, 24, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      background: linear-gradient(180deg, #ffe7cd 0%, var(--bg) 24%, #fffbf6 100%);
+      color: var(--ink);
+    }
+
+    .container {
+      width: min(1100px, 94vw);
+      margin: 24px auto 72px;
+    }
+
+    .board {
+      background: var(--paper);
+      border: 2px solid #f0dfcd;
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .title {
+      font-size: 1.6rem;
+      margin: 0;
+    }
+
+    .sub {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .tools {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    .btn {
+      border: 1px solid #d8c8b5;
+      background: #fff;
+      color: var(--ink);
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: #fff4e7; }
+    .btn-primary {
+      background: #6ec5ff;
+      border-color: #4fb6fb;
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: #56bbff; }
+
+    .goal {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff8ef;
+      border: 1px dashed #dfc9ae;
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .goal input {
+      width: 90px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #d6c4b1;
+      background: #fff;
+    }
+
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 12px 0 14px;
+    }
+    .summary .pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #ead8c5;
+      font-size: 0.9rem;
+    }
+
+    .week {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .week div {
+      text-align: center;
+      padding: 4px 0;
+    }
+
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    .day {
+      min-height: 130px;
+      background: #fff;
+      border: 1px solid #ebdbc9;
+      border-radius: 12px;
+      padding: 8px;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .day:hover { transform: translateY(-2px); }
+    .day.empty { background: #fdf4ea; cursor: default; }
+
+    .day-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+    }
+
+    .badge {
+      font-size: 0.76rem;
+      border-radius: 999px;
+      padding: 2px 8px;
+      color: #fff;
+      background: var(--warn);
+    }
+    .badge.ok { background: var(--ok); }
+
+    .amount {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #3d6fb6;
+    }
+
+    .memo {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: #7d6f64;
+      line-height: 1.35;
+      display: -webkit-box;
+      line-clamp: 2;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .photo {
+      margin-top: 6px;
+      border-radius: 8px;
+      width: 100%;
+      height: 62px;
+      object-fit: cover;
+      border: 1px solid #eddcc8;
+      background: #f8ede0;
+    }
+
+    .sticker {
+      position: absolute;
+      right: 8px;
+      top: -5px;
+      width: 26px;
+      height: 12px;
+      background: rgba(245, 213, 172, 0.9);
+      transform: rotate(8deg);
+      border-radius: 2px;
+      border: 1px solid rgba(213, 175, 130, 0.65);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 5;
+    }
+    .modal.show { display: flex; }
+
+    .panel {
+      width: min(540px, 95vw);
+      background: #fffdfa;
+      border-radius: 16px;
+      border: 2px solid #f0dcc5;
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 1.2rem;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.88rem;
+      color: #7e6f62;
+      margin-bottom: 4px;
+    }
+    .field input[type="number"],
+    .field input[type="file"],
+    .field textarea {
+      width: 100%;
+      border: 1px solid #d8c5b2;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fff;
+    }
+    .field textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+    .preview {
+      width: 100%;
+      height: 180px;
+      margin-top: 8px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #f7ecde;
+      border: 1px dashed #ddc7ad;
+    }
+
+    .panel-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 6px 10px 10px;
+      background: rgba(255, 247, 239, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid #ead4c0;
+      z-index: 6;
+    }
+
+    .bottom-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .bottom-nav {
+      display: flex;
+      flex: 1;
+      gap: 6px;
+    }
+
+    .bottom-btn {
+      flex: 1;
+      padding: 10px 4px;
+      border-radius: 999px;
+      border: 1px solid #dec6af;
+      background: #fffaf5;
+      font-size: 0.86rem;
+    }
+
+    .bottom-btn-main {
+      flex: 1.4;
+      background: linear-gradient(120deg, #6ec5ff, #53b5ff);
+      border-color: #4fb6fb;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .bottom-goal {
+      display: none;
+      font-size: 0.8rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 720px) {
+      .container {
+        margin-top: 14px;
+      }
+      .board {
+        padding: 12px;
+        border-radius: 16px;
+      }
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .tools {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .tools .btn {
+        display: none;
+      }
+      .goal {
+        flex: 1;
+      }
+      .day {
+        min-height: 106px;
+      }
+      .photo {
+        height: 50px;
+      }
+      .amount {
+        font-size: 0.92rem;
+      }
+      .bottom-goal {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="board">
+      <div class="header">
+        <div>
+          <h1 class="title">我的饮水手帐日历</h1>
+          <p class="sub">按月记录喝水、心情和照片，轻松完成每天目标</p>
+        </div>
+        <div class="tools">
+          <button class="btn" id="prevMonth">上个月</button>
+          <button class="btn" id="todayBtn">本月</button>
+          <button class="btn" id="nextMonth">下个月</button>
+          <div class="goal">
+            <label for="goalInput">每日目标 (ml)</label>
+            <input id="goalInput" type="number" min="100" step="50">
+          </div>
+        </div>
+      </div>
+
+      <div class="summary">
+        <div class="pill" id="monthTitle">2026年3月</div>
+        <div class="pill" id="ratePill">达标率: 0%</div>
+        <div class="pill" id="avgPill">日均饮水: 0 ml</div>
+      </div>
+
+      <div class="week">
+        <div>周一</div><div>周二</div><div>周三</div><div>周四</div><div>周五</div><div>周六</div><div>周日</div>
+      </div>
+      <div class="calendar" id="calendar"></div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <div class="bottom-nav">
+        <button class="btn bottom-btn" id="bottomPrev">上月</button>
+        <button class="btn bottom-btn" id="bottomToday">本月</button>
+        <button class="btn bottom-btn" id="bottomNext">下月</button>
+        <button class="btn bottom-btn bottom-btn-main" id="bottomTodayLog">记今天</button>
+      </div>
+      <div class="bottom-goal" id="bottomGoalText"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="editorModal">
+    <div class="panel">
+      <h2 id="panelDate">编辑记录</h2>
+      <div class="field">
+        <label for="waterInput">今天喝了多少水 (ml)</label>
+        <input id="waterInput" type="number" min="0" step="50" placeholder="例如 1800">
+      </div>
+      <div class="field">
+        <label for="memoInput">手帐内容</label>
+        <textarea id="memoInput" placeholder="写下今天的状态，比如: 下午记得多喝水"></textarea>
+      </div>
+      <div class="field">
+        <label for="photoInput">上传照片</label>
+        <input id="photoInput" type="file" accept="image/*">
+        <img id="preview" class="preview" alt="照片预览">
+      </div>
+      <div class="panel-actions">
+        <button class="btn" id="clearBtn">清空当天</button>
+        <button class="btn" id="cancelBtn">取消</button>
+        <button class="btn btn-primary" id="saveBtn">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "water-journal-v1";
+    const state = {
+      current: new Date(),
+      selectedDateKey: "",
+      data: loadData()
+    };
+
+    const calendarEl = document.getElementById("calendar");
+    const monthTitleEl = document.getElementById("monthTitle");
+    const ratePillEl = document.getElementById("ratePill");
+    const avgPillEl = document.getElementById("avgPill");
+    const goalInput = document.getElementById("goalInput");
+    const bottomGoalText = document.getElementById("bottomGoalText");
+
+    const editorModal = document.getElementById("editorModal");
+    const panelDate = document.getElementById("panelDate");
+    const waterInput = document.getElementById("waterInput");
+    const memoInput = document.getElementById("memoInput");
+    const photoInput = document.getElementById("photoInput");
+    const preview = document.getElementById("preview");
+
+    function loadData() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        return { goal: 1800, logs: {} };
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        return {
+          goal: Number(parsed.goal) || 1800,
+          logs: parsed.logs || {}
+        };
+      } catch (_) {
+        return { goal: 1800, logs: {} };
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+    }
+
+    function ymd(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function firstCalendarDay(year, month) {
+      const first = new Date(year, month, 1);
+      const day = first.getDay();
+      return day === 0 ? 6 : day - 1;
+    }
+
+    function openEditor(dateKey) {
+      state.selectedDateKey = dateKey;
+      const log = state.data.logs[dateKey] || { water: "", memo: "", photo: "" };
+      panelDate.textContent = `编辑 ${dateKey}`;
+      waterInput.value = log.water || "";
+      memoInput.value = log.memo || "";
+      preview.src = log.photo || "";
+      preview.style.display = log.photo ? "block" : "none";
+      photoInput.value = "";
+      editorModal.classList.add("show");
+    }
+
+    function closeEditor() {
+      editorModal.classList.remove("show");
+    }
+
+    function render() {
+      const year = state.current.getFullYear();
+      const month = state.current.getMonth();
+      const monthDays = new Date(year, month + 1, 0).getDate();
+      const lead = firstCalendarDay(year, month);
+      const goal = Number(state.data.goal) || 1800;
+
+      goalInput.value = goal;
+      monthTitleEl.textContent = `${year}年${month + 1}月`;
+      bottomGoalText.textContent = `目标 ${goal} ml`;
+      calendarEl.innerHTML = "";
+
+      for (let i = 0; i < lead; i += 1) {
+        const empty = document.createElement("div");
+        empty.className = "day empty";
+        calendarEl.appendChild(empty);
+      }
+
+      let hitDays = 0;
+      let totalWater = 0;
+
+      for (let d = 1; d <= monthDays; d += 1) {
+        const date = new Date(year, month, d);
+        const key = ymd(date);
+        const log = state.data.logs[key] || {};
+        const water = Number(log.water) || 0;
+        const reached = water >= goal && water > 0;
+
+        if (reached) hitDays += 1;
+        totalWater += water;
+
+        const dayEl = document.createElement("button");
+        dayEl.type = "button";
+        dayEl.className = "day";
+        dayEl.innerHTML = `
+          <span class="sticker"></span>
+          <div class="day-top">
+            <strong>${d}</strong>
+            <span class="badge ${reached ? "ok" : ""}">${reached ? "达标" : "未达标"}</span>
+          </div>
+          <div class="amount">${water ? `${water} ml` : "点击记录"}</div>
+          <div class="memo">${log.memo ? log.memo : "今天的小记录..."}</div>
+          ${log.photo ? `<img class="photo" src="${log.photo}" alt="当天照片">` : ""}
+        `;
+        dayEl.addEventListener("click", () => openEditor(key));
+        calendarEl.appendChild(dayEl);
+      }
+
+      const rate = monthDays ? Math.round((hitDays / monthDays) * 100) : 0;
+      const avg = monthDays ? Math.round(totalWater / monthDays) : 0;
+      ratePillEl.textContent = `达标率: ${rate}%`;
+      avgPillEl.textContent = `日均饮水: ${avg} ml`;
+    }
+
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      state.current = new Date(state.current.getFullYear(), state.current.getMonth() - 1, 1);
+      render();
+    });
+
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      state.current = new Date(state.current.getFullYear(), state.current.getMonth() + 1, 1);
+      render();
+    });
+
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      state.current = new Date();
+      render();
+    });
+
+    // 底部导航与顶部保持同步
+    document.getElementById("bottomPrev").addEventListener("click", () => {
+      document.getElementById("prevMonth").click();
+    });
+    document.getElementById("bottomNext").addEventListener("click", () => {
+      document.getElementById("nextMonth").click();
+    });
+    document.getElementById("bottomToday").addEventListener("click", () => {
+      document.getElementById("todayBtn").click();
+    });
+
+    // 一键记录今天
+    document.getElementById("bottomTodayLog").addEventListener("click", () => {
+      const now = new Date();
+      const key = ymd(now);
+      state.current = now;
+      render();
+      openEditor(key);
+    });
+
+    goalInput.addEventListener("change", () => {
+      const value = Math.max(100, Number(goalInput.value) || 1800);
+      state.data.goal = value;
+      saveData();
+      render();
+    });
+
+    photoInput.addEventListener("change", () => {
+      const file = photoInput.files && photoInput.files[0];
+      if (!file) {
+        preview.style.display = "none";
+        preview.src = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        preview.src = e.target.result;
+        preview.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      if (!state.selectedDateKey) return;
+      state.data.logs[state.selectedDateKey] = {
+        water: Number(waterInput.value) || 0,
+        memo: memoInput.value.trim(),
+        photo: preview.src || ""
+      };
+      saveData();
+      closeEditor();
+      render();
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      if (!state.selectedDateKey) return;
+      delete state.data.logs[state.selectedDateKey];
+      saveData();
+      closeEditor();
+      render();
+    });
+
+    document.getElementById("cancelBtn").addEventListener("click", closeEditor);
+    editorModal.addEventListener("click", (e) => {
+      if (e.target === editorModal) closeEditor();
+    });
+
+    render();
+  </script>
+</body>
+</html>
